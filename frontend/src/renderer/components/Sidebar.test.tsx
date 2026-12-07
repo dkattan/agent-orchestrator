@@ -3802,7 +3802,7 @@ describe("Sidebar", () => {
 		expect(glyph("ready task")).toHaveAttribute("data-kanban-glyph", "ready");
 		expect(glyph("ready task")).toHaveClass("text-status-ready");
 		expect(glyph("merged task")).toHaveAttribute("data-kanban-glyph", "finished");
-		expect(glyph("merged task")?.querySelector("svg")).not.toHaveClass("animate-spin");
+		expect(glyph("merged task")?.querySelector(".animate-spin")).toBeNull();
 	});
 
 	// A session waiting on its person sits in its lane like any other; the
@@ -4307,7 +4307,7 @@ describe("Sidebar", () => {
 		for (const title of ["idle activity task", "idle draft task"]) {
 			const glyph = screen.getByLabelText(`Open ${title}`).querySelector("[data-kanban-glyph]");
 			expect(glyph).toHaveAttribute("data-kanban-glyph", "needs_attention");
-			expect(glyph?.querySelector("svg")).not.toHaveClass("animate-spin");
+			expect(glyph?.querySelector(".animate-spin")).toBeNull();
 		}
 	});
 
