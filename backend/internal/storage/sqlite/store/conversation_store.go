@@ -4881,6 +4881,29 @@ type ConversationSnapshot struct {
 	// AfterSequence is the floor a range read applied, or zero.
 	AfterSequence     int64
 	BatchedDeliveries []domain.ConversationBatchedDelivery
+	LastRequest       *domain.ConversationLastRequest
+}
+
+const conversationLastRequestTextLimit = 4000
+
+func (s *Store) conversationLastUserRequest(ctx context.Context, conversationID string) (*domain.ConversationLastRequest, error) {
+	row, err := s.qr.SelectConversationLastUserRequest(ctx, gen.SelectConversationLastUserRequestParams{
+		ConversationID: conversationID, TextLimit: conversationLastRequestTextLimit,
+	})
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, errors.Errorf("select last user request: %w", err)
+	}
+	return &domain.ConversationLastRequest{
+		MessageID: row.ID,
+		Sequence:  row.Sequence,
+		Text:      row.Text,
+		Truncated: row.Truncated != 0,
+		CreatedAt: row.CreatedAt,
+		Opening:   row.Opening != 0,
+	}, nil
 }
 
 // DefaultConversationPageSize is the standard number of messages in a conversation page.
@@ -5226,6 +5249,10 @@ func (s *Store) loadConversationSnapshotRange(
 		floor = afterSequence
 	}
 	presentation := s.conversationHistoryPresentation(ctx, conversationID)
+	lastRequest, err := s.conversationLastUserRequest(ctx, conversationID)
+	if err != nil {
+		return ConversationSnapshot{}, err
+	}
 	if beforeSequence <= floor {
 		snapshot := ConversationSnapshot{
 			Conversation:                     conversationToDomain(conv),
@@ -5237,6 +5264,7 @@ func (s *Store) loadConversationSnapshotRange(
 			OldestSequence:                   floor,
 			HasMoreBefore:                    false,
 			AfterSequence:                    afterSequence,
+			LastRequest:                      lastRequest,
 		}
 		return snapshot, nil
 	}
@@ -5267,6 +5295,7 @@ func (s *Store) loadConversationSnapshotRange(
 		HasMoreBefore:                    hasMore,
 		AfterSequence:                    afterSequence,
 		BatchedDeliveries:                batchedDeliveries,
+		LastRequest:                      lastRequest,
 	}
 	for _, row := range turnRows {
 		if !conversationTurnVisibleAfterSequence(row.ConversationTurn, conv, visibleAfterSequence) {
@@ -5393,6 +5422,10 @@ func (s *Store) LoadConversationSnapshot(
 	batchedDeliveries := s.conversationBatchedDeliveries(ctx, conversationID)
 
 	presentation := s.conversationHistoryPresentation(ctx, conversationID)
+	lastRequest, err := s.conversationLastUserRequest(ctx, conversationID)
+	if err != nil {
+		return ConversationSnapshot{}, err
+	}
 	snapshot := ConversationSnapshot{
 		Conversation:                     conversationToDomain(conv),
 		ActiveBranch:                     presentation.activeBranch,
@@ -5401,6 +5434,7 @@ func (s *Store) LoadConversationSnapshot(
 		BranchPoints:                     presentation.branchPoints,
 		BranchedFromEarlierMessage:       presentation.branchedFromEarlierMessage,
 		BatchedDeliveries:                batchedDeliveries,
+		LastRequest:                      lastRequest,
 	}
 	for _, row := range turnRows {
 		turn := turnToDomain(row)
