@@ -1,3 +1,4 @@
+import { useWorkerLabels } from "./WorkerLabelContext";
 import { type ReactElement, useCallback, useContext, useEffect, useId, useState, useSyncExternalStore } from "react";
 import { QueryClientContext } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -86,6 +87,7 @@ function SessionArchiveDialogModal({
 	session?: WorkspaceSession;
 }) {
 	const { t } = useTranslation();
+	const workerLabels = useWorkerLabels();
 	const checkboxId = useId();
 	const childrenCheckboxId = useId();
 	const [deleteArtifacts, setDeleteArtifacts] = useState(false);
@@ -111,14 +113,14 @@ function SessionArchiveDialogModal({
 	const deleting = artifactCount > 0 && deleteArtifacts;
 	return (
 		<ConfirmDialog
-				confirmAriaLabel={t("archive.confirmAria")}
+				confirmAriaLabel={t(workerLabels ? "worker.archive" : "archive.confirmAria")}
 				confirmLabel={t("confirm.confirm")}
 				description={body}
 				destructive={deleting}
 				onConfirm={() => onConfirm({ deleteArtifacts: deleting, ...(descendants.count > 0 ? { children: archiveChildren ? "archive" : "reparent" } : {}) })}
 				onOpenChange={onOpenChange}
 				open={open}
-				title={t("archive.dialog")}
+				title={t(workerLabels ? "worker.archiveDialog" : "archive.dialog")}
 			>
 				{artifactCount > 0 ? (
 					<div className="flex items-start gap-2">
