@@ -103,6 +103,7 @@ export function orderGroupSessions(
  * order shown. Keyboard navigation then follows that list instead.
  */
 export const FLAT_SESSION_ORDER_KEY = "@sidebar/flat";
+export const FLAT_ATTENTION_ORDER_KEY = "@sidebar/attention";
 
 /** A session in the Ready to merge lane: a person's review and the merge are next. */
 export function isReadyToMerge(session: WorkspaceSession): boolean {
@@ -193,6 +194,7 @@ export type SidebarNavSession = {
 };
 
 export type SidebarOrderInput = {
+	includeCollapsed?: boolean;
 	workspaces: readonly WorkspaceSummary[];
 	remoteWorkspaces?: readonly WorkspaceSummary[];
 	/** Saved drag order of the project list. */
@@ -232,6 +234,7 @@ function listedSessions(
  * V1 ⌘1–9 jump both walk this list so they always agree with what is on screen.
  */
 export function buildSidebarSessionOrder({
+	includeCollapsed = false,
 	workspaces,
 	remoteWorkspaces = [],
 	projectOrder = [],
@@ -272,7 +275,7 @@ export function buildSidebarSessionOrder({
 	for (const workspace of remoteWorkspaces) {
 		for (const session of listedSessions(workspace, sessionOrders, tree)) add(session, workspace);
 	}
-	const flatOrder = sessionOrders?.[FLAT_SESSION_ORDER_KEY];
+	const flatOrder = (includeCollapsed && sessionOrders?.[FLAT_ATTENTION_ORDER_KEY]) || sessionOrders?.[FLAT_SESSION_ORDER_KEY];
 	if (!flatOrder) return entries;
 	// Flat list: walk the rows in the order shown.
 	const byKey = new Map(entries.map((entry) => [sessionUiKey(entry.sessionId, entry.hostId), entry]));
