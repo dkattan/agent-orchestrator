@@ -490,9 +490,10 @@ func (r *Runtime) Restart(ctx context.Context, handle ports.RuntimeHandle, cfg p
 // the same probe sampled 50ms later was already correct. A single-shot check
 // therefore lost that race every time and turned a spawn that was actually
 // going to succeed into a hard failure (issue #2775): retrying gives the cd
-// guard the moment it needs to run.
+// guard the moment it needs to run. A busy machine can need more than 200ms,
+// so this allows about 2s.
 const (
-	paneCwdVerifyAttempts   = 5
+	paneCwdVerifyAttempts   = 40
 	paneCwdVerifyRetryDelay = 50 * time.Millisecond
 )
 
