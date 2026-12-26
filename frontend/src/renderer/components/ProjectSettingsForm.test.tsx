@@ -452,7 +452,8 @@ describe("ProjectSettingsForm", () => {
 		} as unknown as Parameters<typeof mockProject>[0]);
 		patchMock.mockResolvedValue({ data: { project: { identity: { name: "Release Bot", color: "violet", setUp: true, nameSet: true, objective: "Keep CI green.", objectiveRules: "- Fix red builds first\n- Then flaky tests" } } }, error: undefined });
 
-		renderSettings("shop", undefined, undefined, true);
+		const queryClient = renderSettings("shop", undefined, undefined, true);
+		vi.spyOn(queryClient, "invalidateQueries").mockResolvedValue(undefined);
 
 		expect(await screen.findByText("Keep CI green.")).toBeInTheDocument();
 		expect(screen.getByText("- Fix red builds first")).toBeInTheDocument();
